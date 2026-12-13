@@ -100,13 +100,18 @@ vec4 renderCloudsRounded(
   return col;
 }
 
+// IterationT-inspired planar cloud field, adapted to Newb's available
+// RenderDragon-safe noise helper (fastVoronoi2). This is an approximation,
+// not a line-for-line GLSL port: Java's noisetex/textureLod and atmosphere
+// interfaces are not available in this Bedrock material pipeline.
 float cloudsNoiseVr(vec2 p, float t) {
-  float n = fastVoronoi2(p + t, 1.8);
-  n *= fastVoronoi2(3.0*p + t, 1.5);
-  n *= fastVoronoi2(9.0*p + t, 0.4);
-  n *= fastVoronoi2(27.0*p + t, 0.1);
-  //n *= fastVoronoi2(82.0*pos + t, 0.02); // more quality
-  return n*n;
+  // Mobile-optimized IterationT-inspired planar field.
+  // Two noise samples reduce fragment cost while preserving broad cloud masses.
+  vec2 drift = vec2(t, -0.37*t);
+  float broad = fastVoronoi2(0.72*p + drift, 1.8);
+  float detail = fastVoronoi2(2.1*p + 0.65*drift, 0.85);
+  float field = mix(broad, detail, 0.28);
+  return field*field;
 }
 
 vec4 renderClouds(vec2 p, float t, float rain, vec3 horizonCol, vec3 zenithCol, const vec2 scale, const float velocity, const float shadow) {
